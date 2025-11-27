@@ -1,0 +1,44 @@
+# BioDynaMo build artifacts
+build/
+output/
+
+# CMake
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+*.cmake
+
+# Compiled objects
+*.o
+*.so
+*.a
+
+# Executables
+neighbor_search_demo
+*_demo
+
+# BioDynaMo generated files
+*_dict.cc
+*_dict_rdict.pcm
+*_bdm_dict.cc
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.bak
+clang_tidy_header_helper.cc
+
+# Log files
+*.log
+logs/

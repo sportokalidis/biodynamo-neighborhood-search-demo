@@ -1,0 +1,119 @@
+#ifndef NEIGHBOR_SEARCH_DEMO_H_
+#define NEIGHBOR_SEARCH_DEMO_H_
+
+#include "biodynamo.h"
+#include <mutex>
+#include <iomanip>
+
+namespace bdm {
+namespace neighbor_search_demo {
+
+// Simple agent class with behavior that counts neighbors
+class DemoCell : public Cell {
+  BDM_AGENT_HEADER(DemoCell, Cell, 1);
+ public:
+  DemoCell() {
+    SetDiameter(10.0);  // 5.0 radius
+    cell_id_ = next_id_++;
+  }
+  explicit DemoCell(const Real3& position) : DemoCell() {
+    SetPosition(position);
+  }
+  
+  int GetCellId() const { return cell_id_; }
+  
+ private:
+  int cell_id_;
+  static inline int next_id_ = 1;
+};
+
+// Behavior that counts neighbors
+class NeighborCountingBehavior : public Behavior {
+  BDM_BEHAVIOR_HEADER(NeighborCountingBehavior, Behavior, 1);
+  
+ public:
+  void Run(Agent* agent) override {
+    auto* cell = dynamic_cast<DemoCell*>(agent);
+    if (!cell) return;
+    
+    // Count neighbors using ForEachNeighbor
+    struct CounterFunctor : public Functor<void, Agent*, real_t> {
+      int count = 0;
+      
+      void operator()(Agent* neighbor, real_t sq_distance) override {
+        if (dynamic_cast<DemoCell*>(neighbor)) {
+          count++;
+        }
+      }
+    };
+    
+    auto pos = cell->GetPosition();
+    CounterFunctor counter;
+    
+    auto* ctxt = Simulation::GetActive()->GetExecutionContext();
+    real_t search_radius = 10.0;
+    real_t sq_radius = search_radius * search_radius;
+    
+
+    ctxt->ForEachNeighbor(counter, *cell, sq_radius);
+    
+    // printing (thread-safe)
+    static std::mutex print_mutex;
+    std::lock_guard<std::mutex> lock(print_mutex);
+    std::cout << "Cell " << cell->GetCellId() << " at (" 
+              << std::fixed << std::setprecision(1)
+              << pos[0] << ", " << pos[1] << ", " << pos[2] 
+              << ") found " << counter.count << " neighbors within radius " 
+              << search_radius << std::endl;
+  }
+};
+
+inline int Simulate(int argc, const char** argv) {
+  Simulation simulation(argc, argv);
+  
+  std::cout << "=====================================================\n";
+  std::cout << "    BioDynaMo Neighborhood Search Demo\n";
+  std::cout << "=====================================================\n";
+
+  auto* sim = Simulation::GetActive();
+  auto* ctxt = sim->GetExecutionContext();
+  auto* rm = sim->GetResourceManager();
+  auto* random = sim->GetRandom();
+  
+  std::cout << "Creating 3 cells at random positions:\n";
+  
+  // Create cells with random positions
+  for (int i = 0; i < 3; i++) {
+    Real3 position = {
+      random->Uniform(75.0, 100.0),
+      random->Uniform(75.0, 100.0), 
+      random->Uniform(75.0, 100.0)
+    };
+    
+    auto* cell = new DemoCell(position);
+    cell->AddBehavior(new NeighborCountingBehavior());
+    rm->AddAgent(cell);
+    
+    std::cout << "Cell " << cell->GetCellId() << " at (" 
+              << position[0] << ", " 
+              << position[1] << ", " 
+              << position[2] << ")" << std::endl;
+  }
+  
+  std::cout << "\n=====================================================\n";
+  std::cout << "    Running BioDynaMo Simulation with Behaviors\n";
+  std::cout << "=====================================================\n\n";
+  
+  // Run one simulation step - behaviors will execute and count neighbors
+  sim->GetScheduler()->Simulate(1);
+  
+  std::cout << "\n=====================================================\n";
+  std::cout << "Demo completed successfully!\n";
+  std::cout << "=====================================================\n";
+  return 0;
+}
+
+} // namespace neighbor_search_demo
+} // namespace bdm
+
+#endif // NEIGHBOR_SEARCH_DEMO_H_
