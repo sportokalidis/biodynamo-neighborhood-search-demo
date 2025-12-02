@@ -50,11 +50,10 @@ class NeighborCountingBehavior : public Behavior {
     auto pos = cell->GetPosition();
     CounterFunctor counter;
     
-    auto* ctxt = Simulation::GetActive()->GetExecutionContext();
-    real_t search_radius = 10.0;
+    const real_t search_radius = 0.85 * cell->GetDiameter();
     real_t sq_radius = search_radius * search_radius;
     
-
+    auto* ctxt = Simulation::GetActive()->GetExecutionContext();
     ctxt->ForEachNeighbor(counter, *cell, sq_radius);
     
     // printing (thread-safe)
