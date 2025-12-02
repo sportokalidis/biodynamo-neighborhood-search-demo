@@ -79,6 +79,9 @@ inline int Simulate(int argc, const char** argv) {
   auto* ctxt = sim->GetExecutionContext();
   auto* rm = sim->GetResourceManager();
   auto* random = sim->GetRandom();
+
+  auto seed = static_cast<uint64_t>(2==argc ? atoi(argv[1]) : time(nullptr));
+  random->SetSeed(seed);
   
   std::cout << "Creating cells at random positions:\n";
   
