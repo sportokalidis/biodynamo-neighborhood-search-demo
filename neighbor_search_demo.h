@@ -80,24 +80,23 @@ inline int Simulate(int argc, const char** argv) {
   auto* rm = sim->GetResourceManager();
   auto* random = sim->GetRandom();
   
-  std::cout << "Creating 3 cells at random positions:\n";
+  std::cout << "Creating cells at random positions:\n";
   
   // Create cells with random positions
-  for (int i = 0; i < 3; i++) {
-    Real3 position = {
-      random->Uniform(75.0, 100.0),
-      random->Uniform(75.0, 100.0), 
-      random->Uniform(75.0, 100.0)
+  const int ncells = 50;
+  for (int i = 0; i < ncells; i++) {
+    Real3 pos = {
+      random->Uniform(0., 50.), random->Uniform(0., 50.), random->Uniform(0., 50.)
     };
     
-    auto* cell = new DemoCell(position);
+    auto* cell = new DemoCell(pos);
     cell->AddBehavior(new NeighborCountingBehavior());
     rm->AddAgent(cell);
     
     std::cout << "Cell " << cell->GetCellId() << " at (" 
-              << position[0] << ", " 
-              << position[1] << ", " 
-              << position[2] << ")" << std::endl;
+              << std::fixed << std::setprecision(1)
+              << pos[0] << ", " << pos[1] << ", " << pos[2]
+              << ") " << std::endl;
   }
   
   std::cout << "\n=====================================================\n";
