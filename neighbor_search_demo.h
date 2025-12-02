@@ -39,9 +39,16 @@ class NeighborCountingBehavior : public Behavior {
     // Count neighbors using ForEachNeighbor
     struct CounterFunctor : public Functor<void, Agent*, real_t> {
       int count = 0;
-      
+      real_t volume = 0.0;
+
       void operator()(Agent* neighbor, real_t sq_distance) override {
-        if (dynamic_cast<DemoCell*>(neighbor)) {
+        if (auto* cell_other = dynamic_cast<DemoCell*>(neighbor)) {
+          const real_t d = sqrt(sq_distance);
+          ////real_t R = cell_this->GetDiameter()*0.5;
+          real_t r = cell_other->GetDiameter()*0.5;
+          ////volume += bdm::Math::kPi*(R+r-d)*(R+r-d)/(12.0*d)
+          ////        * (d*d+2*d*r-3*r*r+2*d*R-3*R*R+6*r*R);
+
           count++;
         }
       }
