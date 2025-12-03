@@ -38,16 +38,21 @@ class NeighborCountingBehavior : public Behavior {
     
     // Count neighbors using ForEachNeighbor
     struct CounterFunctor : public Functor<void, Agent*, real_t> {
+
+      CounterFunctor(Agent* source) { this_cell = dynamic_cast<DemoCell*>(source); }
+
       int count = 0;
       real_t volume = 0.0;
+      DemoCell* this_cell;
 
       void operator()(Agent* neighbor, real_t sq_distance) override {
-        if (auto* cell_other = dynamic_cast<DemoCell*>(neighbor)) {
+        if (auto* other_cell = dynamic_cast<DemoCell*>(neighbor)) {
           const real_t d = sqrt(sq_distance);
-          ////real_t R = cell_this->GetDiameter()*0.5;
-          real_t r = cell_other->GetDiameter()*0.5;
-          ////volume += bdm::Math::kPi*(R+r-d)*(R+r-d)/(12.0*d)
-          ////        * (d*d+2*d*r-3*r*r+2*d*R-3*R*R+6*r*R);
+
+          real_t R = this_cell->GetDiameter()*0.5;
+          real_t r = other_cell->GetDiameter()*0.5;
+          volume += bdm::Math::kPi*(R+r-d)*(R+r-d)/(12.0*d)
+                  * (d*d+2*d*r-3*r*r+2*d*R-3*R*R+6*r*R);
 
           count++;
         }
@@ -55,7 +60,7 @@ class NeighborCountingBehavior : public Behavior {
     };
     
     auto pos = cell->GetPosition();
-    CounterFunctor counter;
+    CounterFunctor counter(cell);
     
     const real_t search_radius = 0.85 * cell->GetDiameter();
     real_t sq_radius = search_radius * search_radius;
@@ -70,7 +75,9 @@ class NeighborCountingBehavior : public Behavior {
               << std::fixed << std::setprecision(1)
               << pos[0] << ", " << pos[1] << ", " << pos[2] 
               << ") found " << counter.count << " neighbors within radius " 
-              << search_radius << std::endl;
+              << search_radius << " (intersection volume "
+              << counter.volume << " out of total volume "
+              << (4.0*bdm::Math::kPi/3.0*pow(search_radius,3)) << ")" << std::endl;
   }
 };
 
@@ -92,7 +99,7 @@ inline int Simulate(int argc, const char** argv) {
   std::cout << "Creating cells at random positions:\n";
   
   // Create cells with random positions
-  const int ncells = 50;
+  const int ncells = 200;
   for (int i = 0; i < ncells; i++) {
     Real3 pos = {
       random->Uniform(0., 50.), random->Uniform(0., 50.), random->Uniform(0., 50.)
